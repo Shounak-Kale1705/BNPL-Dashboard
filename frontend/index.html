@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNPL Insight Lab — Repayment Analytics &amp; Risk Intelligence</title>
+  <meta
+    name="description"
+    content="BNPL Insight Lab dark Bento analytics dashboard exploring repayment behaviour, customer risk, 3D relationships, and transaction records."
+  />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+
+  <!-- Reusing existing Inter font & Plotly.js CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+
+  <!-- Bento Design System Styles -->
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <!-- Minimal Top Navigation Bar -->
+    <header class="topbar">
+      <a href="#overview" class="brand" id="brandLink">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L21.5 12L12 21.5L2.5 12L12 2.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M12 7.5L16.5 12L12 16.5L7.5 12L12 7.5Z" fill="#C4E2A5"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">
+          <span class="brand-name">BNPL Insight Lab</span>
+          <span class="brand-sub">Repayment &amp; Risk Intelligence</span>
+        </span>
+      </a>
+
+      <nav class="topnav-links" id="topNavLinks" aria-label="Primary dashboard views">
+        <button type="button" class="nav-tab active" data-view="overview">Overview</button>
+        <button type="button" class="nav-tab" data-view="risk">Risk Analytics</button>
+        <button type="button" class="nav-tab" data-view="viz3d">3D Visualizations</button>
+        <button type="button" class="nav-tab" data-view="explorer">Transaction Explorer</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="status-chip" id="datasetStatusChip" title="Live API and dataset status">
+          <span class="chip-dot" id="datasetDot"></span>
+          <span id="datasetText">Connecting…</span>
+        </div>
+        <button type="button" class="btn btn-filter" id="openFiltersBtn" aria-controls="filterDrawer" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+          <span>Filters</span>
+          <span class="filter-count-dot hidden" id="activeFilterDot">0</span>
+        </button>
+        <button type="button" class="icon-btn mobile-nav-btn" id="mobileNavBtn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading Progress Bar & Error Banner -->
+    <div class="loading-bar hidden" id="loadingBar" aria-hidden="true">
+      <div class="loading-bar-inner"></div>
+    </div>
+
+    <div class="error-banner hidden" id="errorBanner" role="alert">
+      <span id="errorMessage">Unable to reach analytics backend.</span>
+      <button type="button" class="btn" id="retryBtn">Retry</button>
+    </div>
+
+    <!-- Empty Filter State -->
+    <section class="empty-state hidden" id="emptyState">
+      <h2>No transactions match your current filters</h2>
+      <p>Adjust or reset your provider, category, outcome, age, or purchase amount filters to restore analytics.</p>
+      <button type="button" class="btn btn-lime" id="emptyResetBtn">Reset All Filters</button>
+    </section>
+
+    <!-- Views Wrapper -->
+    <div id="viewsContainer">
+      <!-- ==================== OVERVIEW (ASYMMETRICAL BENTO) ==================== -->
+      <section class="view-panel active" id="view-overview" aria-label="Overview Bento Dashboard">
+        <div class="bento-overview">
+          <!-- Upper 66% / 34% zone -->
+          <div class="bento-upper">
+            <!-- Main Analytics Area -->
+            <div class="bento-main-col">
+              <!-- 4 Compact KPI Cards -->
+              <div class="kpi-row">
+                <article class="bento-card kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                    </span>
+                    <span class="pill-badge lime" id="kpiTotalBadge">Active</span>
+                  </div>
+                  <div class="kpi-label">Total Transactions</div>
+                  <div class="kpi-value" id="kpiTotalVal">—</div>
+                </article>
+
+                <article class="bento-card kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 9v4"></path>
+                        <path d="M12 17h.01"></path>
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                      </svg>
+                    </span>
+                    <span class="pill-badge coral" id="kpiDefaultBadge">Risk</span>
+                  </div>
+                  <div class="kpi-label">Default Rate</div>
+                  <div class="kpi-value" id="kpiDefaultVal">—</div>
+                </article>
+
+                <article class="bento-card kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15 14.5"></polyline>
+                      </svg>
+                    </span>
+                    <span class="pill-badge lavender" id="kpiLateBadge">Watch</span>
+                  </div>
+                  <div class="kpi-label">Late Payment Rate</div>
+                  <div class="kpi-value" id="kpiLateVal">—</div>
+                </article>
+
+                <article class="bento-card kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                      </svg>
+                    </span>
+                    <span class="pill-badge lime" id="kpiOnTimeBadge">Healthy</span>
+                  </div>
+                  <div class="kpi-label">Paid On Time Rate</div>
+                  <div class="kpi-value" id="kpiOnTimeVal">—</div>
+                </article>
+              </div>
+
+              <!-- Main Repayment Analytics Stacked Chart -->
+              <article class="bento-card main-chart-card">
+                <div class="card-head">
+                  <div class="card-head-left">
+                    <span class="status-dot-sm" aria-hidden="true"></span>
+                    <span class="card-kicker">Repayment Analytics</span>
+                  </div>
+                  <div class="seg-toggle" id="mainGroupToggle" role="tablist" aria-label="Group repayment analytics by">
+                    <button type="button" class="seg-btn active" data-group="by_provider">Provider</button>
+                    <button type="button" class="seg-btn" data-group="by_category">Category</button>
+                    <button type="button" class="seg-btn" data-group="by_credit_band">Credit Band</button>
+                  </div>
+                </div>
+
+                <div class="main-summary-row">
+                  <div class="summary-stat">
+                    <span class="summary-stat-label">Total Purchase Value</span>
+                    <div class="summary-stat-line">
+                      <span class="summary-stat-value" id="mainTotalSpend">—</span>
+                      <span class="summary-stat-meta mint" id="mainSpendShare">Filtered volume</span>
+                    </div>
+                  </div>
+                  <div class="summary-stat">
+                    <span class="summary-stat-label">Default Rate</span>
+                    <div class="summary-stat-line">
+                      <span class="summary-stat-value" id="mainDefaultRate">—</span>
+                      <span class="summary-stat-meta coral">Observed default share</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chart-slot main" id="chartRepaymentMain">
+                  <div class="chart-skeleton"></div>
+                </div>
+
+                <div class="chart-legend-row" aria-label="Repayment outcome legend">
+                  <span class="legend-pill"><span class="legend-swatch" style="background:#72B49A"></span>Paid On Time</span>
+                  <span class="legend-pill"><span class="legend-swatch" style="background:#C4E2A5"></span>Late Payment</span>
+                  <span class="legend-pill"><span class="legend-swatch" style="background:#E8EFC0"></span>Defaulted</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- Right Insights Column -->
+            <div class="bento-side-col">
+              <!-- Card A: BNPL Intelligence -->
+              <article class="bento-card intel-card">
+                <div class="intel-badge">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+                  </svg>
+                  <span>BNPL Intelligence</span>
+                </div>
+                <p class="intel-headline" id="intelHeadline">Analyzing filtered BNPL transactions…</p>
+                <p class="intel-detail" id="intelDetail">Deterministic summary calculated from live backend data.</p>
+                <button type="button" class="intel-cta" id="intelCtaBtn">Open Risk Analytics</button>
+              </article>
+
+              <!-- Card B: Risk Heatmap -->
+              <article class="bento-card heatmap-card">
+                <div class="card-head">
+                  <span class="card-kicker">Risk Heatmap</span>
+                  <span class="pill-badge mint">Default %</span>
+                </div>
+                <div class="chart-slot heatmap" id="chartRiskHeatmapMini">
+                  <div class="chart-skeleton"></div>
+                </div>
+                <div class="heatmap-footer">
+                  <span>Intensity Levels</span>
+                  <div class="intensity-swatches" aria-hidden="true">
+                    <span style="background:#2A2F32"></span>
+                    <span style="background:#4A7D6A"></span>
+                    <span style="background:#72B49A"></span>
+                    <span style="background:#C4E2A5"></span>
+                    <span style="background:#E8EFC0"></span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Lower 3-Card Bento Row -->
+          <div class="bento-lower">
+            <!-- Category Analytics -->
+            <article class="bento-card">
+              <div class="card-head">
+                <span class="card-kicker">Category Analytics</span>
+                <div class="seg-toggle" id="categoryMetricToggle">
+                  <button type="button" class="seg-btn active" data-metric="total_spend">Spend</button>
+                  <button type="button" class="seg-btn" data-metric="transactions">Volume</button>
+                </div>
+              </div>
+              <div class="chart-slot category" id="chartCategoryBento">
+                <div class="chart-skeleton"></div>
+              </div>
+            </article>
+
+            <!-- Repayment Distribution Donut -->
+            <article class="bento-card">
+              <div class="card-head">
+                <span class="card-kicker">Outcome Distribution</span>
+                <span class="pill-badge neutral">Filtered</span>
+              </div>
+              <div class="chart-slot donut" id="chartOutcomeDonut">
+                <div class="chart-skeleton"></div>
+              </div>
+              <div class="donut-legend-grid" id="donutLegendGrid"></div>
+            </article>
+
+            <!-- Provider Performance -->
+            <article class="bento-card provider-card">
+              <div>
+                <div class="card-head">
+                  <span class="card-kicker">Provider Performance</span>
+                  <div class="seg-toggle" id="providerMetricToggle">
+                    <button type="button" class="seg-btn active" data-metric="transactions">Vol</button>
+                    <button type="button" class="seg-btn" data-metric="total_spend">Spend</button>
+                    <button type="button" class="seg-btn" data-metric="on_time_rate">On-Time</button>
+                    <button type="button" class="seg-btn" data-metric="default_rate">Default</button>
+                  </div>
+                </div>
+                <div class="provider-rows" id="providerRows"></div>
+              </div>
+
+              <button type="button" class="risk-alert-pill" id="riskAlertBtn">
+                <span class="risk-alert-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </span>
+                <span class="risk-alert-text">
+                  <span class="risk-alert-title" id="riskAlertTitle">Credit Band Watch</span>
+                  <span class="risk-alert-sub" id="riskAlertSub">Calculating highest-default score band…</span>
+                </span>
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RISK ANALYTICS VIEW ==================== -->
+      <section class="view-panel" id="view-risk" aria-label="Risk Analytics">
+        <div class="risk-grid-top">
+          <article class="bento-card">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">Credit Score &amp; Default Rate</span>
+                <p class="card-sub">Observed default rate (%) across standard credit-score bands</p>
+              </div>
+              <span class="pill-badge coral">Risk Curve</span>
+            </div>
+            <div class="chart-slot curve" id="chartCreditDefault">
+              <div class="chart-skeleton"></div>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">Interactive Risk Matrix</span>
+                <p class="card-sub">Switch dimensions to inspect repayment risk patterns</p>
+              </div>
+              <div class="seg-toggle" id="heatmapModeToggle">
+                <button type="button" class="seg-btn active" data-hm="provider_category">Prov × Cat</button>
+                <button type="button" class="seg-btn" data-hm="category_outcome">Cat × Out</button>
+                <button type="button" class="seg-btn" data-hm="credit_outcome">Band × Out</button>
+              </div>
+            </div>
+            <div class="chart-slot heatmap-lg" id="chartRiskHeatmapFull">
+              <div class="chart-skeleton"></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="bento-card">
+          <div class="card-head">
+            <div>
+              <span class="card-kicker">Provider &amp; Outcome Summary</span>
+              <p class="card-sub">Exact filtered counts, purchase value, on-time, late, and default shares by BNPL provider</p>
+            </div>
+            <span class="pill-badge mint">Live Filtered</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="providerSummaryTable">
+              <thead>
+                <tr>
+                  <th>BNPL Provider</th>
+                  <th class="num">Transactions</th>
+                  <th class="num">Total Purchase Value</th>
+                  <th class="num">On-Time Rate</th>
+                  <th class="num">Late Rate</th>
+                  <th class="num">Default Rate</th>
+                </tr>
+              </thead>
+              <tbody id="providerSummaryBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== 3D VISUALIZATIONS VIEW ==================== -->
+      <section class="view-panel" id="view-viz3d" aria-label="3D Visualizations">
+        <div class="viz-3d-stack">
+          <article class="bento-card">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">3D Relationship Network</span>
+                <p class="card-sub">BNPL Provider → Purchase Category → Repayment Outcome. Drag to rotate, scroll to zoom, hover edge midpoints for counts.</p>
+              </div>
+              <span class="pill-badge mint">Interactive 3D</span>
+            </div>
+            <div class="chart-slot tall-3d" id="chartRelationshipNetwork">
+              <div class="chart-skeleton"></div>
+            </div>
+            <p class="chart-caption">
+              Read left to right: provider → category → outcome. The second set of links is aggregated across all providers. Observational summary, not causation.
+            </p>
+            <details class="expander" id="networkCountsExpander">
+              <summary>
+                <span>See exact connection counts</span>
+                <span aria-hidden="true">▾</span>
+              </summary>
+              <div class="two-col-tables">
+                <div>
+                  <h3 class="mini-table-title">Provider → Category</h3>
+                  <div class="table-wrap compact">
+                    <table class="data-table" id="tableProviderCategory">
+                      <thead>
+                        <tr><th>Provider</th><th>Category</th><th class="num">Transactions</th></tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div>
+                  <h3 class="mini-table-title">Category → Repayment Outcome</h3>
+                  <div class="table-wrap compact">
+                    <table class="data-table" id="tableCategoryOutcome">
+                      <thead>
+                        <tr><th>Category</th><th>Outcome</th><th class="num">Transactions</th></tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <article class="bento-card">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">3D Customer Risk Landscape</span>
+                <p class="card-sub">Axes: Customer Age, Annual Income, and Credit Score. Color encodes repayment outcome; size encodes purchase amount.</p>
+              </div>
+              <span class="pill-badge coral" id="riskSampleBadge">Sampled</span>
+            </div>
+            <div class="chart-slot tall-3d" id="chartCustomerRisk">
+              <div class="chart-skeleton"></div>
+            </div>
+            <p class="chart-caption" id="riskSampleCaption">
+              Filters apply before deterministic sampling (seed = 42, up to 2,500 points) to keep 3D interactions responsive.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== TRANSACTION EXPLORER VIEW ==================== -->
+      <section class="view-panel" id="view-explorer" aria-label="Transaction Explorer">
+        <article class="bento-card">
+          <div class="table-toolbar">
+            <div>
+              <span class="card-kicker">Filtered Transaction Records</span>
+              <p class="card-sub" id="explorerMetaText">Loading transactions…</p>
+            </div>
+            <div class="toolbar-controls">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="txSearchInput" placeholder="Search ID, provider, category…" aria-label="Search transactions" />
+              </div>
+              <select id="txPageSize" class="select-pill" aria-label="Rows per page">
+                <option value="25" selected>25 / page</option>
+                <option value="50">50 / page</option>
+                <option value="100">100 / page</option>
+              </select>
+              <button type="button" class="btn btn-lime" id="exportCsvBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table sortable" id="transactionsTable">
+              <thead>
+                <tr>
+                  <th data-sort="Transaction_ID">Transaction ID <span class="sort-ind"></span></th>
+                  <th data-sort="Customer_Age" class="num">Age <span class="sort-ind"></span></th>
+                  <th data-sort="Gender">Gender <span class="sort-ind"></span></th>
+                  <th data-sort="Annual_Income" class="num">Annual Income <span class="sort-ind"></span></th>
+                  <th data-sort="Credit_Score" class="num">Credit Score <span class="sort-ind"></span></th>
+                  <th data-sort="Purchase_Category">Category <span class="sort-ind"></span></th>
+                  <th data-sort="BNPL_Provider">Provider <span class="sort-ind"></span></th>
+                  <th data-sort="Purchase_Amount" class="num">Purchase Amount <span class="sort-ind"></span></th>
+                  <th data-sort="Repayment_Status">Outcome <span class="sort-ind"></span></th>
+                </tr>
+              </thead>
+              <tbody id="transactionsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="paginationInfo">—</span>
+            <div class="pagination-btns">
+              <button type="button" class="btn" id="prevPageBtn">Previous</button>
+              <span id="pageIndicator">Page 1 of 1</span>
+              <button type="button" class="btn" id="nextPageBtn">Next</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <footer class="shell-footer">
+      <span>BNPL Insight Lab · FastAPI, Pandas, NumPy &amp; Plotly.js</span>
+      <span>Observational analytics only — not a credit decision system.</span>
+    </footer>
+  </div>
+
+  <!-- Collapsible Filter Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="filter-drawer" id="filterDrawer" aria-label="Dashboard filters" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span class="card-kicker">Global Filters</span>
+        <p class="card-sub">Select values and click Apply Filters</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Close filters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="filter-group">
+        <label class="filter-label">BNPL Provider</label>
+        <div class="multi-select" id="providerSelect"></div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">Purchase Category</label>
+        <div class="multi-select" id="categorySelect"></div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">Repayment Outcome</label>
+        <div class="multi-select" id="statusSelect"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label-row">
+          <label class="filter-label" for="ageMinRange">Customer Age</label>
+          <span class="filter-pill-val" id="ageValueLabel">—</span>
+        </div>
+        <div class="dual-range">
+          <div class="range-track"><div class="range-fill" id="ageRangeFill"></div></div>
+          <input type="range" id="ageMinRange" aria-label="Minimum customer age" />
+          <input type="range" id="ageMaxRange" aria-label="Maximum customer age" />
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label-row">
+          <label class="filter-label" for="amountMinRange">Purchase Amount</label>
+          <span class="filter-pill-val" id="amountValueLabel">—</span>
+        </div>
+        <div class="dual-range">
+          <div class="range-track"><div class="range-fill" id="amountRangeFill"></div></div>
+          <input type="range" id="amountMinRange" aria-label="Minimum purchase amount" />
+          <input type="range" id="amountMaxRange" aria-label="Maximum purchase amount" />
+        </div>
+        <p class="filter-hint" id="amountHint">Default cap: 99th percentile (matches Streamlit baseline).</p>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn" id="resetFiltersBtn">Reset Filters</button>
+      <button type="button" class="btn btn-lime" id="applyFiltersBtn">Apply Filters</button>
+    </div>
+  </aside>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="/js/dashboard.js"></script>
+</body>
+</html>

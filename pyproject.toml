@@ -1,0 +1,32 @@
+[project]
+name = "bnpl-insight-lab"
+version = "2.0.0"
+description = "BNPL Insight Lab — FastAPI analytics backend and full-stack dashboard"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "pydantic>=2.0,<3.0",
+    "pandas>=2.0,<4.0",
+    "numpy>=1.24,<3.0",
+    "plotly>=5.20,<8.0",
+    "uvicorn>=0.30,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27,<1.0",
+]
+streamlit = [
+    "streamlit>=1.36",
+    "openpyxl>=3.1",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+    "scipy>=1.10",
+    "scikit-learn>=1.3",
+    "networkx>=3.2",
+    "jupyter>=1.0",
+]
+
+[tool.vercel]
+entrypoint = "api.index:app"

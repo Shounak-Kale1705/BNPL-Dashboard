@@ -1,0 +1,53 @@
+/* =========================================================================
+   BNPL Insight Lab — Bento Design System Tokens
+   Matched to dark charcoal + muted mint/pastel-lime reference aesthetic
+   ========================================================================= */
+
+:root {
+  /* Backgrounds & Surfaces */
+  --bg-outer: #414346;
+  --bg-dashboard: #191C1E;
+  --bg-card: #202325;
+  --bg-card-secondary: #262A2D;
+  --bg-elevated: #303437;
+  --bg-input: #1B1E20;
+  --border-subtle: #303437;
+  --border-default: #363B3E;
+  --border-strong: #464C50;
+
+  /* Muted Accents */
+  --mint: #72B49A;
+  --mint-deep: #4A7D6A;
+  --mint-soft: rgba(114, 180, 154, 0.14);
+  --lime: #C4E2A5;
+  --lime-soft: rgba(196, 226, 165, 0.15);
+  --pale-yellow: #E8EFC0;
+  --lavender: #D8D3E8;
+  --lavender-soft: rgba(216, 211, 232, 0.15);
+  --amber: #E7C17A;
+  --amber-soft: rgba(231, 193, 122, 0.15);
+  --coral: #E58F91;
+  --coral-soft: rgba(229, 143, 145, 0.16);
+
+  /* Typography */
+  --text-primary: #F4F5F3;
+  --text-secondary: #B1B6B5;
+  --text-muted: #858E8D;
+  --text-on-light: #191C1E;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Radii & Spacing */
+  --radius-shell: 24px;
+  --radius-card: 18px;
+  --radius-md: 12px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+  --radius-pill: 999px;
+
+  --bento-gap: 12px;
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-med: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
