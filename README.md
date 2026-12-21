@@ -1,51 +1,98 @@
 # BNPL Insight Lab
 
-An end-to-end Buy Now, Pay Later (BNPL) repayment behaviour analytics and customer risk intelligence platform built with Python, Pandas, NumPy, SciPy, scikit-learn, Plotly, **FastAPI**, and a modern **HTML5/CSS3/Vanilla JS** frontend — while preserving the original **Streamlit** dashboard (`app.py`) independently.
+An end-to-end **Buy Now, Pay Later (BNPL)** repayment behaviour analytics and customer risk intelligence platform. It covers the full workflow from raw data cleaning and exploratory analysis to a baseline ML model and an interactive web dashboard.
 
-## Architecture
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
+![Plotly](https://img.shields.io/badge/Plotly-2D%20%26%203D%20Charts-3F4F75)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-black)
+
+---
+
+## Overview
+
+BNPL Insight Lab analyses ~50,000 BNPL transactions to understand repayment outcomes across providers, purchase categories, customer demographics, and credit-score bands.
+
+The repository includes:
+- A **full-stack web dashboard** (FastAPI backend + HTML/CSS/Vanilla JS dark Bento UI with interactive Plotly 2D & 3D visuals)
+- A **Jupyter notebook** documenting data auditing, cleaning rules, EDA, chi-square / Cramér's V testing, and a baseline Logistic Regression model
+- The original **Streamlit dashboard** (`app.py`), preserved independently alongside the full-stack app
+
+---
+
+## Features
+
+- **Overview** — KPI summary cards (total transactions, default rate, late payment rate, paid-on-time rate, total purchase value) and core charts (repayment mix, provider mix, category economics, credit score vs. default rate).
+- **Risk Analytics** — Breakdown of repayment risk across providers, categories, and credit-score bands.
+- **3D Visualizations** —
+  - *Relationship Network*: interactive 3D flow connecting BNPL Provider → Purchase Category → Repayment Outcome with exact connection counts.
+  - *Customer Risk Landscape*: 3D scatter plot of age, annual income, and credit score, coloured by repayment outcome and sized by purchase amount (sampled up to 2,500 rows, seed 42).
+- **Transaction Explorer** — Live search, sorting, pagination, and full filtered CSV export.
+- **Global Filters** — Filter across all views by BNPL provider, purchase category, repayment status, customer age range, and purchase amount range (with Apply / Reset controls).
+
+---
+
+## Dataset Snapshot
+
+| Metric | Value |
+|---|---|
+| Raw workbook (`data/bnpl_unclean_uneven.xlsx`) | 50,050 rows |
+| Cleaned dataset (`data/cleaned_bnpl.csv`) | 49,756 rows |
+| Default view (`Purchase_Amount` in `[0, $7,087]`, 99th pct.) | 49,258 rows |
+| Paid On Time / Late Payment / Defaulted | 75.23% / 16.00% / 8.76% |
+| Total Purchase Value (default view) | \$32,783,506 |
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Backend API** | FastAPI, Pydantic, Pandas, NumPy, Plotly, Uvicorn |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript, Plotly.js |
+| **Data & ML Notebook** | Jupyter, SciPy, scikit-learn, Matplotlib, Seaborn, NetworkX, OpenPyXL |
+| **Legacy Dashboard** | Streamlit (`app.py`) |
+| **Deployment** | Vercel (single-project Python serverless + static frontend) |
+
+---
+
+## Project Structure
 
 ```text
 BNPL-Dashboard/
 ├── api/
-│   └── index.py               # FastAPI entrypoint (Vercel serverless + local Uvicorn)
+│   └── index.py               # FastAPI entrypoint (local Uvicorn & Vercel)
 ├── backend/
-│   ├── __init__.py
-│   ├── config.py              # Paths, palette, constants, env config
+│   ├── config.py              # Paths, palette, constants & env config
 │   ├── data_loader.py         # Cached CSV loader & schema validation
-│   ├── analytics.py           # Exact filtering, KPIs, aggregations, pagination
-│   └── visualizations.py      # Plotly 2D & 3D figure JSON builders
+│   ├── analytics.py           # Filtering, KPIs, aggregations & pagination
+│   └── visualizations.py      # Plotly 2D & 3D figure builders
 ├── frontend/
-│   ├── index.html             # Semantic HTML5 Bento dashboard shell
-│   ├── css/
-│   │   ├── variables.css      # Dark charcoal + mint/lime design tokens
-│   │   ├── layout.css         # Top nav, asymmetrical Bento grid & filter drawer
-│   │   ├── components.css     # Cards, KPIs, heatmap, progress bars & tables
-│   │   └── responsive.css     # Desktop, tablet & mobile breakpoints
-│   ├── js/
-│   │   ├── api.js             # Centralized Fetch API client (relative URLs)
-│   │   ├── dashboard.js       # View orchestration & Bento insight renderers
-│   │   ├── charts.js          # Unified Plotly.js Bento theme & chart renderers
-│   │   ├── filters.js         # Staged drawer filters (Apply / Reset)
-│   │   └── table.js           # Transaction Explorer search/sort/paging/CSV
-│   └── assets/
-│       └── icons/favicon.svg
+│   ├── index.html             # Bento dashboard UI shell
+│   ├── css/                   # Theme variables, layout, components & responsive styles
+│   ├── js/                    # API client, charts, filters, table & view logic
+│   └── assets/icons/          # Favicon
 ├── data/
-│   ├── bnpl_unclean_uneven.xlsx   # Supplied raw workbook (50,050 rows)
-│   └── cleaned_bnpl.csv           # Cleaned dataset (49,756 rows)
+│   ├── bnpl_unclean_uneven.xlsx   # Raw dataset
+│   └── cleaned_bnpl.csv           # Cleaned dataset used by the apps
 ├── notebooks/
-│   └── BNPL_Insight_Lab.ipynb     # Data audit, cleaning, EDA, stats & ML baseline
+│   └── BNPL_Insight_Lab.ipynb # Cleaning, EDA, stats & baseline ML model
 ├── tests/
-│   └── test_parity_and_api.py     # API & analytical parity test suite
+│   └── test_parity_and_api.py # API & analytical parity checks
 ├── app.py                     # Original Streamlit dashboard (preserved)
-├── requirements.txt           # Original Streamlit & notebook dependencies (preserved)
-├── requirements-api.txt       # Lean FastAPI backend dependencies (local convenience)
-├── pyproject.toml             # Lean PEP 621 dependencies prioritized by Vercel
-├── .python-version            # Python 3.12 pin for Vercel
-├── vercel.json                # Single-project Vercel deployment config
-└── DEPLOYMENT.md              # Step-by-step Vercel-only deployment guide
+├── pyproject.toml             # Lean API dependencies (used by Vercel)
+├── requirements-api.txt       # Local FastAPI dependencies
+├── requirements.txt           # Streamlit & notebook dependencies
+├── vercel.json                # Vercel deployment config
+├── DEPLOYMENT.md              # Step-by-step Vercel deployment guide
+└── PRESENTATION_GUIDE.md      # Project walkthrough & interview Q&A notes
 ```
 
-## Run the New Full-Stack App Locally (Windows PowerShell)
+---
+
+## Quick Start
+
+### 1. Run the Full-Stack Dashboard (FastAPI + Frontend)
 
 ```powershell
 python -m venv .venv
@@ -54,9 +101,10 @@ pip install -r requirements-api.txt
 uvicorn api.index:app --reload --port 8000
 ```
 
-Open http://localhost:8000 in your browser. Interactive OpenAPI docs are available at http://localhost:8000/docs.
+- App: http://localhost:8000
+- Interactive API docs (Swagger): http://localhost:8000/docs
 
-## Run the Original Streamlit Dashboard (Preserved)
+### 2. Run the Original Streamlit Dashboard (Optional)
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -64,37 +112,40 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open the local URL shown by Streamlit (normally http://localhost:8501).
+- App: http://localhost:8501
+
+### 3. Run API & Parity Tests
+
+```powershell
+python tests/test_parity_and_api.py
+```
+
+---
 
 ## API Endpoints
 
-| Method | Path | Description |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | API status, app metadata, and dataset availability |
-| `GET` | `/api/filters` | Available filter options & default bounds |
-| `GET` | `/api/dashboard/overview` | Five KPIs for default filter view + dataset metadata |
-| `POST` | `/api/dashboard/filter` | Synchronized KPIs, overview charts, 3D charts, network tables & paginated rows |
-| `POST` | `/api/charts/relationship-network` | 3D Provider → Category → Repayment Outcome figure & exact count tables |
-| `POST` | `/api/charts/customer-risk` | 3D Customer Risk Landscape scatter plot (sampled up to 2,500 rows, seed 42) |
-| `POST` | `/api/transactions` | Filtered, searchable, sortable, paginated transaction records |
-| `POST` | `/api/export/csv` | Streamed CSV download of all matching filtered transactions |
+| `GET` | `/api/health` | API status, version, and dataset availability |
+| `GET` | `/api/filters` | Available filter options and default bounds |
+| `GET` | `/api/dashboard/overview` | Default-view KPIs and dataset metadata |
+| `POST` | `/api/dashboard/filter` | Synchronized KPIs, charts, 3D visuals, and paginated rows |
+| `POST` | `/api/charts/relationship-network` | 3D relationship network figure and edge count tables |
+| `POST` | `/api/charts/customer-risk` | 3D customer risk scatter plot (sampled) |
+| `POST` | `/api/transactions` | Filtered, searchable, sortable, paginated records |
+| `POST` | `/api/export/csv` | Streamed CSV download of filtered transactions |
 
-## Deploy on Vercel (Single Project)
+---
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for the complete step-by-step Vercel-only deployment guide.
+## Deployment
 
-## Analytical Parity & Features
+The full-stack app is configured for single-project deployment on **Vercel** (`vercel.json` + `pyproject.toml`). See [DEPLOYMENT.md](./DEPLOYMENT.md) for step-by-step instructions.
 
-1. **Five Global Filters**: BNPL Provider, Purchase Category, Repayment Outcome, Customer Age range, and Purchase Amount range (default cap at the 99th percentile `$7,087`, matching `app.py`).
-2. **Five KPIs**: Total Transactions, Default Rate, Late Payment Rate, Paid on Time Rate, and Total Purchase Value.
-3. **Overview Visualizations**: Repayment Mix donut, Provider Repayment Mix stacked bar, Purchase Category Economics horizontal bar, and Credit Score & Default Rate line curve.
-4. **3D Relationship Network**: Provider → Purchase Category → Repayment Outcome with interactive hover counts and exact connection count tables.
-5. **3D Customer Risk Landscape**: Customer Age, Annual Income, Credit Score, colored by Repayment Outcome, sized by Purchase Amount.
-6. **Explore Data**: Live search, sortable columns, pagination, and full filtered CSV export.
+---
 
-## Analytical Notes
+## Notes & Limitations
 
-- Source workbook: 50,050 rows; cleaned dataset (`data/cleaned_bnpl.csv`): 49,756 rows.
-- Default Streamlit filter view (`Purchase_Amount` in `[0, 7087]`): 49,258 rows (75.23% paid on time, 16.00% late, 8.76% defaulted, `$32,783,506` total purchase value).
-- This is an observational educational analytics project, not a real credit-risk decision system. Patterns shown do not establish causation.
-- Notebook baseline Logistic Regression results (from original run): accuracy ≈ 0.553, macro F1 ≈ 0.392 (default precision ≈ 0.16, recall ≈ 0.58). Not suitable for operational lending decisions.
+- This is an **educational analytics project**, not a production credit-risk or lending decision system.
+- Visual patterns and statistical associations (e.g., chi-square, Cramér's V) do not imply causation.
+- The notebook's baseline Logistic Regression model achieved **accuracy ≈ 0.553** and **macro F1 ≈ 0.392** (default precision ≈ 0.16, recall ≈ 0.58) — useful as a learning baseline, not for operational use.
+- See [PRESENTATION_GUIDE.md](./PRESENTATION_GUIDE.md) for a concise walkthrough and design trade-offs.
